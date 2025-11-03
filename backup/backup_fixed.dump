@@ -1,0 +1,106 @@
+﻿--
+-- PostgreSQL database dump
+--
+
+\restrict htAuuU84va9r1ae2sz5ydFwa7kMnV4YIPM6M5yW9x9r12ONbLuNkK4nJJOHqIEx
+
+-- Dumped from database version 15.14 (Debian 15.14-1.pgdg13+1)
+-- Dumped by pg_dump version 15.14 (Debian 15.14-1.pgdg13+1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: habits; Type: TABLE; Schema: public; Owner: habitpulse
+--
+
+CREATE TABLE public.habits (
+    id integer NOT NULL,
+    name text NOT NULL,
+    description text,
+    created_at timestamp without time zone NOT NULL,
+    completed_today boolean NOT NULL
+);
+
+
+ALTER TABLE public.habits OWNER TO habitpulse;
+
+--
+-- Name: habits_id_seq; Type: SEQUENCE; Schema: public; Owner: habitpulse
+--
+
+CREATE SEQUENCE public.habits_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER TABLE public.habits_id_seq OWNER TO habitpulse;
+
+--
+-- Name: habits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: habitpulse
+--
+
+ALTER SEQUENCE public.habits_id_seq OWNED BY public.habits.id;
+
+
+--
+-- Name: habits id; Type: DEFAULT; Schema: public; Owner: habitpulse
+--
+
+ALTER TABLE ONLY public.habits ALTER COLUMN id SET DEFAULT nextval('public.habits_id_seq'::regclass);
+
+
+--
+-- Data for Name: habits; Type: TABLE DATA; Schema: public; Owner: habitpulse
+--
+
+COPY public.habits (id, name, description, created_at, completed_today) FROM stdin;
+1	noog	nooging	2025-11-03 03:41:24.673813	t
+2	job	123	2025-11-03 04:03:01.108401	f
+\.
+
+
+--
+-- Name: habits_id_seq; Type: SEQUENCE SET; Schema: public; Owner: habitpulse
+--
+
+SELECT pg_catalog.setval('public.habits_id_seq', 2, true);
+
+
+--
+-- Name: habits habits_pkey; Type: CONSTRAINT; Schema: public; Owner: habitpulse
+--
+
+ALTER TABLE ONLY public.habits
+    ADD CONSTRAINT habits_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ix_habits_id; Type: INDEX; Schema: public; Owner: habitpulse
+--
+
+CREATE INDEX ix_habits_id ON public.habits USING btree (id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict htAuuU84va9r1ae2sz5ydFwa7kMnV4YIPM6M5yW9x9r12ONbLuNkK4nJJOHqIEx
+

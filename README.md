@@ -1,0 +1,163 @@
+# HabitPulse
+
+HabitPulse — полнофункциональная система отслеживания привычек, включающая бэкенд на FastAPI, мобильное приложение на Flutter, базу данных PostgreSQL и мониторинг с использованием Prometheus и Grafana. Проект полностью готов для локального запуска через Docker Compose и содержит инструменты тестирования как для бэкенда, так и для мобильного клиента.
+
+## Структура проекта
+
+```
+habitpulse-app/
+├── backend/            # Исходный код FastAPI, миграции Alembic и тесты
+├── mobile/             # Мобильное приложение Flutter
+├── prometheus/         # Конфигурация Prometheus
+├── grafana/            # Экспортированный дашборд Grafana
+├── docker-compose.yml  # Определение всех контейнеров
+└── .env.example        # Пример файла переменных окружения
+```
+
+## Предварительные требования
+
+Перед началом убедитесь, что установлены:
+
+- Docker и Docker Compose
+- Flutter SDK (для запуска мобильного клиента)
+- Make (опционально, но удобно для группировки команд)
+
+## Настройка переменных окружения
+
+1. Создайте файл `.env` из примера и при необходимости отредактируйте значения:
+   ```bash
+   cp .env.example .env
+   ```
+2. Проверьте переменные подключения к базе данных в `.env`:
+   - `POSTGRES_USER`
+   - `POSTGRES_PASSWORD`
+   - `POSTGRES_DB`
+   - `DATABASE_URL`
+
+## Запуск инфраструктуры
+
+1. Соберите и запустите все сервисы:
+   ```bash
+   docker compose up -d --build
+   ```
+2. Убедитесь, что контейнеры работают:
+   ```bash
+   docker compose ps
+   ```
+3. Примените миграции базы данных внутри контейнера `backend`:
+   ```bash
+   docker exec -it <id контейнера backend> alembic upgrade head
+   ```
+4. Проверьте доступность основных сервисов:
+   - Swagger UI с документацией API: http://localhost:8000/docs
+   - Prometheus: http://localhost:9090
+   - Grafana (логин/пароль по умолчанию `admin/admin`): http://localhost:3000
+
+## Запуск мобильного приложения Flutter
+
+1. Перейдите в директорию проекта Flutter:
+   ```bash
+   cd mobile/habitpulse
+   ```
+2. Установите зависимости:
+   ```bash
+   flutter pub get
+   ```
+3. Запустите приложение, передав базовый URL API (для эмулятора Android используйте `10.0.2.2`):
+   ```bash
+   flutter run -d chrome --dart-define=HABITPULSE_API_BASE_URL=http://127.0.0.1:8000
+   ```
+
+## Тестирование
+
+### Тесты бэкенда
+
+1. Перейдите в директорию `backend`:
+   ```bash
+   cd backend
+   ```
+2. Запустите тесты Pytest:
+   ```bash
+   pytest
+   ```
+
+### Тесты мобильного приложения
+
+1. Перейдите в директорию Flutter-проекта:
+   ```bash
+   cd mobile/habitpulse
+   ```
+2. Выполните виджет-тесты:
+   ```bash
+   flutter test
+   ```
+
+## Мониторинг и аналитика
+
+- Бэкенд автоматически экспортирует метрики по адресу `http://localhost:8000/metrics`.
+- Prometheus собирает данные каждые 5 секунд согласно `prometheus/prometheus.yml`.
+- Импортированный дашборд Grafana (`grafana/dashboard.json`) отображает:
+  - количество запросов к API;
+  - среднюю задержку ответов;
+  - количество ошибок;
+  - общее число привычек в базе.
+
+## Проверка работоспособности (пошагово для новичков)
+
+1. Убедитесь, что все контейнеры запущены:
+   ```bash
+   docker compose ps
+   ```
+   Должны отображаться сервисы `backend`, `postgres`, `prometheus`, `grafana`.
+
+2. Откройте браузер и перейдите по ссылкам:
+   - **API**: [http://localhost:8000/docs](http://localhost:8000/docs)  
+     → откроется страница Swagger, где можно протестировать эндпоинты `/health` и `/habits`.
+   - **Prometheus**: [http://localhost:9090](http://localhost:9090)  
+     → введите в поле `Expression`:  
+       ```
+       http_requests_total
+       ```  
+       и нажмите **Execute** — появятся строки с метриками запросов.
+   - **Grafana**: [http://localhost:3000](http://localhost:3000)  
+     → логин `admin`, пароль `admin`  
+     → открой дашборд «HabitPulse Metrics» (он импортируется автоматически).
+
+3. Если графики в Grafana пустые:
+   - Открой вкладку **Prometheus → Status → Targets**  
+     ([http://localhost:9090/targets](http://localhost:9090/targets))
+   - Убедись, что `http://backend:8000/metrics` имеет статус **UP**.
+   - Если **DOWN**, перезапусти контейнер Prometheus:
+     ```bash
+     docker compose restart prometheus
+     ```
+
+4. Проверь, что endpoint метрик работает:
+   ```bash
+   curl http://localhost:8000/metrics
+   ```
+   → должен вернуть текст, начинающийся с `# HELP` и `# TYPE`.
+
+5. В Grafana обнови дашборд и увидишь:
+   - Количество запросов (`http_requests_total`)
+   - Среднюю задержку (`http_request_duration_seconds_sum`)
+   - Ошибки (5xx)
+   - Общее количество привычек (`habitpulse_habits_total`)
+
+## 💡 Подсказки
+
+- Если Prometheus не видит backend, проверь `prometheus/prometheus.yml` — цель должна быть `backend:8000`.
+- Чтобы обновить Grafana без потери данных, используй:
+  ```bash
+  docker compose down
+  docker compose up -d
+  ```
+- Чтобы остановить все сервисы:
+  ```bash
+  docker compose down
+  ```
+
+> После выполнения этих шагов вы сможете:
+> - открыть Swagger и убедиться, что API работает;
+> - увидеть метрики запросов в Prometheus;
+> - посмотреть красивые графики в Grafana.
